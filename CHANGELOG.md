@@ -13,14 +13,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Windows SDK BuildTools 10.0.22621.756 -> 10.0.28000.3231
 - CommunityToolkit.Mvvm 8.2.2 -> 8.4.2
 - CommunityToolkit.WinUI.UI.Controls unchanged (7.1.2 was already latest)
-- Test stack: Microsoft.NET.Test.Sdk 17.10.0 -> 18.13.0; xunit 2.9.0 -> 2.9.3; xunit.runner.visualstudio 2.8.2 -> 4.0.2; FluentAssertions 6.12.0 -> 8.11.0; coverlet.collector 6.0.2 -> 10.1.1
+- Test stack: Microsoft.NET.Test.Sdk 17.10.0 -> 18.13.0; xunit 2.9.0 -> 2.9.3; xunit.runner.visualstudio 2.8.2 -> 4.0.2; FluentAssertions 6.12.0 -> 7.2.2 (latest Apache-2.0 release — 8.x is under the Xceed non-commercial community license); coverlet.collector 6.0.2 -> 10.1.1
 - Bundled yt-dlp 2026.x -> **2026.12.06**
 - Bundled ffmpeg/ffprobe -> **9.1** (from gyan.dev essentials)
 - AtomicParsley kept at the 2024-06-08 release (no newer release exists)
 
 ### Fixed
 
-- (Nothing user-facing changed beyond the above; no bug fixes in this release.)
+- In-app yt-dlp updater no longer downloads the binary twice per update (a duplicated download/swap block in `YtDlpUpdaterService`)
 
 ## [1.1.0] - 2026-03-28
 
