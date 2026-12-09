@@ -2,7 +2,7 @@
 
 A portable Windows desktop application for downloading videos and audio from YouTube and other sites supported by yt-dlp.
 
-Built with **WinUI 3**, **.NET 8**, and **yt-dlp**. No installation required — all dependencies are bundled.
+Built with **WinUI 3**, **.NET 10**, and **yt-dlp**. No installation required — all dependencies are bundled.
 
 ---
 
@@ -57,7 +57,8 @@ No separate installation of these tools is required.
 ### To build from source
 - Visual Studio 2022
 - Windows App SDK workload
-- .NET 8 SDK
+- .NET 10 SDK
+- Git LFS — the bundled `ffmpeg.exe` / `ffprobe.exe` binaries are stored in Git LFS (they exceed GitHub's 100 MB file limit): `git lfs install && git lfs pull` after cloning
 
 > **Note:** The project file lists x86 and ARM64 platform targets, but neither CI nor the release pipeline currently builds or tests those configurations. Building for non-x64 targets from source is unsupported and may require additional adjustments.
 
