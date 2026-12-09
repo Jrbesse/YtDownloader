@@ -60,17 +60,10 @@ public static class YtDlpUpdaterService
 
             // ── 5. Download to a temp file then atomically replace ────────────
             StatusChanged?.Invoke($"Updating yt-dlp {currentVersion} → {latest.TagName}…");
+            YtDlpUpdateState.SetUpdating(true);
 
             var tempPath = ytDlpPath + ".tmp";
             await DownloadFileAsync(asset.BrowserDownloadUrl, tempPath, ct);
-
-            // Download and swap if yt-dlp is out of date.
-
-            StatusChanged?.Invoke($"Updating yt-dlp {currentVersion} → {latest.TagName}…");
-            YtDlpUpdateState.SetUpdating(true);
-
-            var tempPathYtDlp = ytDlpPath + ".tmp";
-            await DownloadFileAsync(asset.BrowserDownloadUrl, tempPathYtDlp, ct);
 
             // Mark the brief swap window — Download button will be disabled here
             YtDlpUpdateState.SetSwappingFile(true);
@@ -83,7 +76,7 @@ public static class YtDlpUpdaterService
                     catch { }
                 }
                 File.Move(ytDlpPath, oldPath);
-                File.Move(tempPathYtDlp, ytDlpPath);
+                File.Move(tempPath, ytDlpPath);
                 try { File.Delete(oldPath); }
                 catch { }
             }
