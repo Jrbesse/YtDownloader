@@ -168,14 +168,23 @@ public partial class AdvancedViewModel : ObservableObject
         LogVisibility  = AppSettings.Instance.VerboseLogging ? Visibility.Visible : Visibility.Collapsed;
         StartQueueCommand.NotifyCanExecuteChanged();
 
-        foreach (var item in Queue)
+        // Bounded concurrency (issue #15): several yt-dlp processes run at
+        // once, capped by the user setting. One shared token so Stop cancels
+        // everything in flight; items that never acquired a slot are reported
+        // SkippedCancelled and marked cancelled below.
+        var snapshot = Queue.ToList();
+        var processor = new ParallelQueueProcessor<AdvancedDownloadQueueItem>(
+            Math.Clamp(AppSettings.Instance.MaxParallelDownloads,
+                       AppSettings.ParallelDownloadsMin,
+                       AppSettings.ParallelDownloadsMax));
+
+        var dispositions = await processor.RunAsync(
+            snapshot, ProcessQueueItem, _queueCts.Token);
+
+        for (int i = 0; i < dispositions.Count; i++)
         {
-            if (_queueCts.Token.IsCancellationRequested)
-            {
-                item.Status = QueueItemStatus.Cancelled;
-                continue;
-            }
-            await ProcessQueueItem(item, _queueCts.Token);
+            if (dispositions[i] == QueueItemDisposition.SkippedCancelled)
+                snapshot[i].Status = QueueItemStatus.Cancelled;
         }
 
         IsQueueRunning = false;
@@ -192,11 +201,21 @@ public partial class AdvancedViewModel : ObservableObject
 
     // ── Queue processing ──────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Worker invoked by <see cref="ParallelQueueProcessor{TItem}"/>. Runs on a
+    /// thread-pool thread and items may complete out of order, so every
+    /// UI-bound mutation (queue item status, history collection, toast) is
+    /// marshalled to the dispatcher — the same rule the progress callback
+    /// follows.
+    /// </summary>
     private async Task ProcessQueueItem(AdvancedDownloadQueueItem item, CancellationToken ct)
     {
-        item.Status          = QueueItemStatus.Downloading;
-        item.IsIndeterminate = true;
-        item.Detail          = string.Empty;
+        EnqueueOnUi(() =>
+        {
+            item.Status          = QueueItemStatus.Downloading;
+            item.IsIndeterminate = true;
+            item.Detail          = string.Empty;
+        });
 
         try
         {
@@ -229,35 +248,55 @@ public partial class AdvancedViewModel : ObservableObject
                                            : OutputTemplate,
             };
 
+            // Snapshot what the completion path displays, so the history entry
+            // and notification reflect this item's settings rather than
+            // whatever the form says when the dispatcher gets to the update.
+            var outputFolder = options.OutputFolder;
+            var format       = options.Format.ToUpper();
+            var quality      = options.Quality;
+
             await _ytDlp.DownloadAsync(options, progress => UpdateItemProgress(item, progress), ct);
 
-            item.Status          = QueueItemStatus.Done;
-            item.Percent         = 100;
-            item.IsIndeterminate = false;
-            item.Detail          = OutputFolder;
-
-            NotificationService.SendDownloadComplete(item.Url, OutputFolder);
-
-            _history.Add(new DownloadHistoryItem
+            EnqueueOnUi(() =>
             {
-                Title       = item.Url,
-                Url         = item.Url,
-                OutputPath  = OutputFolder,
-                Format      = SelectedFormat.ToUpper(),
-                Quality     = SelectedQuality,
-                CompletedAt = DateTime.Now,
+                item.Status          = QueueItemStatus.Done;
+                item.Percent         = 100;
+                item.IsIndeterminate = false;
+                item.Detail          = outputFolder;
+            });
+
+            EnqueueOnUi(() =>
+            {
+                NotificationService.SendDownloadComplete(item.Url, outputFolder);
+
+                // ObservableCollection — must only be touched from the UI thread.
+                _history.Add(new DownloadHistoryItem
+                {
+                    Title       = item.Url,
+                    Url         = item.Url,
+                    OutputPath  = outputFolder,
+                    Format      = format,
+                    Quality     = quality,
+                    CompletedAt = DateTime.Now,
+                });
             });
         }
         catch (OperationCanceledException)
         {
-            item.Status = QueueItemStatus.Cancelled;
+            EnqueueOnUi(() => item.Status = QueueItemStatus.Cancelled);
         }
         catch (Exception ex)
         {
-            item.Status = QueueItemStatus.Failed;
-            item.Detail = ex.Message;
+            EnqueueOnUi(() =>
+            {
+                item.Status = QueueItemStatus.Failed;
+                item.Detail = ex.Message;
+            });
         }
     }
+
+    /// <summary>Marshals a UI-bound mutation onto the dispatcher thread.</summary>
+    private void EnqueueOnUi(DispatcherQueueHandler action) => _dispatcher.TryEnqueue(action);
 
     private void UpdateItemProgress(AdvancedDownloadQueueItem item, DownloadProgress progress)
     {

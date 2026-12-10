@@ -75,6 +75,12 @@ public class AppSettingsTests : IDisposable
         CreateSettings().VerboseLogging.Should().BeFalse();
     }
 
+    [Fact]
+    public void DefaultMaxParallelDownloads_IsTwo()
+    {
+        CreateSettings().MaxParallelDownloads.Should().Be(2);
+    }
+
     // ── Round-trip: save then load ─────────────────────────────────────────────
 
     [Fact]
@@ -128,6 +134,16 @@ public class AppSettingsTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_PreservesMaxParallelDownloads()
+    {
+        var s1 = CreateSettings();
+        s1.MaxParallelDownloads = 4;
+
+        var s2 = CreateSettings();
+        s2.MaxParallelDownloads.Should().Be(4);
+    }
+
+    [Fact]
     public void SaveThenLoad_PreservesAllSettings()
     {
         var s1 = CreateSettings();
@@ -139,6 +155,7 @@ public class AppSettingsTests : IDisposable
         s1.LastOutputFolder    = @"D:\Videos";
         s1.VerboseLogging      = true;
         s1.ShowDiagnostics     = true;
+        s1.MaxParallelDownloads = 5;
 
         var s2 = CreateSettings();
         s2.Theme.Should().Be("Light");
@@ -149,6 +166,7 @@ public class AppSettingsTests : IDisposable
         s2.LastOutputFolder.Should().Be(@"D:\Videos");
         s2.VerboseLogging.Should().BeTrue();
         s2.ShowDiagnostics.Should().BeTrue();
+        s2.MaxParallelDownloads.Should().Be(5);
     }
 
     // ── Load edge cases ────────────────────────────────────────────────────────
@@ -196,6 +214,26 @@ public class AppSettingsTests : IDisposable
     {
         File.WriteAllText(_tempPath, "{\"LastOutputFolder\":null}");
         CreateSettings().LastOutputFolder.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Load_PartialJson_MissingMaxParallelDownloads_UsesDefault()
+    {
+        // MaxParallelDownloads key absent — the default must apply.
+        File.WriteAllText(_tempPath, "{\"Theme\":\"Dark\"}");
+        CreateSettings().MaxParallelDownloads.Should().Be(2);
+    }
+
+    [Fact]
+    public void Load_OutOfRangeMaxParallelDownloads_IsClamped()
+    {
+        // Hand-edited or corrupt values are clamped into the allowed range,
+        // never trusted verbatim (the queue processor clamps again at use).
+        File.WriteAllText(_tempPath, "{\"MaxParallelDownloads\":0}");
+        CreateSettings().MaxParallelDownloads.Should().Be(AppSettings.ParallelDownloadsMin);
+
+        File.WriteAllText(_tempPath, "{\"MaxParallelDownloads\":99}");
+        CreateSettings().MaxParallelDownloads.Should().Be(AppSettings.ParallelDownloadsMax);
     }
 
     // ── Save safety ────────────────────────────────────────────────────────────
