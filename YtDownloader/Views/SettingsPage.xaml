@@ -136,6 +136,25 @@
                             Header="Enable Advanced Mode"
                             IsOn="{x:Bind ViewModel.IsAdvancedMode, Mode=TwoWay}"
                             OnContent="On" OffContent="Off" />
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="Parallel downloads" />
+                                <TextBlock
+                                    Text="How many queue items download at once. Takes effect when the next queue starts."
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                Grid.Column="1"
+                                ItemsSource="{x:Bind ViewModel.ParallelDownloadsOptions}"
+                                SelectedItem="{x:Bind ViewModel.SelectedParallelDownloads, Mode=TwoWay}"
+                                MinWidth="120"
+                                VerticalAlignment="Center" />
+                        </Grid>
                         <TextBlock
                             Text="Adds an Advanced page with multi-URL queue, extended formats (MKV, FLAC, OPUS, M4A…), codec control, SponsorBlock, subtitles, custom filename templates, and more."
                             Style="{ThemeResource CaptionTextBlockStyle}"

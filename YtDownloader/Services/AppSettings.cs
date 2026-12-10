@@ -36,6 +36,12 @@ public partial class AppSettings : ObservableObject
 
     // ── Settings properties ───────────────────────────────────────────────────
 
+    /// <summary>Minimum allowed value for <see cref="MaxParallelDownloads"/>.</summary>
+    public const int ParallelDownloadsMin = 1;
+
+    /// <summary>Maximum allowed value for <see cref="MaxParallelDownloads"/>.</summary>
+    public const int ParallelDownloadsMax = 8;
+
     [ObservableProperty] private bool   _showDiagnostics     = false;
     [ObservableProperty] private string _theme               = "System"; // "Light" | "Dark" | "System"
     [ObservableProperty] private bool   _isAdvancedMode      = false;
@@ -44,6 +50,13 @@ public partial class AppSettings : ObservableObject
     [ObservableProperty] private bool   _rememberOutputFolder = true;
     [ObservableProperty] private string _lastOutputFolder    = string.Empty;
     [ObservableProperty] private bool   _verboseLogging      = false;
+
+    /// <summary>
+    /// How many Advanced Mode queue items may download at once (issue #15).
+    /// Values outside <see cref="ParallelDownloadsMin"/>..<see cref="ParallelDownloadsMax"/>
+    /// are clamped when the settings file is loaded.
+    /// </summary>
+    [ObservableProperty] private int    _maxParallelDownloads = 2;
 
     // Auto-save whenever any setting changes
     partial void OnShowDiagnosticsChanged(bool value)      => Save();
@@ -54,6 +67,7 @@ public partial class AppSettings : ObservableObject
     partial void OnRememberOutputFolderChanged(bool value) => Save();
     partial void OnLastOutputFolderChanged(string value)   => Save();
     partial void OnVerboseLoggingChanged(bool value)       => Save();
+    partial void OnMaxParallelDownloadsChanged(int value)  => Save();
 
     // ── Serialization model ───────────────────────────────────────────────────
 
@@ -70,6 +84,7 @@ public partial class AppSettings : ObservableObject
         public bool   RememberOutputFolder { get; init; } = true;
         public string LastOutputFolder     { get; init; } = string.Empty;
         public bool   VerboseLogging       { get; init; } = false;
+        public int    MaxParallelDownloads { get; init; } = 2;
     }
 
     // ── Load / Save ───────────────────────────────────────────────────────────
@@ -111,6 +126,9 @@ public partial class AppSettings : ObservableObject
             _rememberOutputFolder = data.RememberOutputFolder;
             _lastOutputFolder     = data.LastOutputFolder ?? string.Empty;
             _verboseLogging       = data.VerboseLogging;
+            // Hand-edited or corrupt values are clamped, never trusted.
+            _maxParallelDownloads = Math.Clamp(data.MaxParallelDownloads,
+                                               ParallelDownloadsMin, ParallelDownloadsMax);
         }
         catch
         {
@@ -135,6 +153,7 @@ public partial class AppSettings : ObservableObject
                 RememberOutputFolder = RememberOutputFolder,
                 LastOutputFolder     = LastOutputFolder,
                 VerboseLogging       = VerboseLogging,
+                MaxParallelDownloads = MaxParallelDownloads,
             };
 
             var json = JsonSerializer.Serialize(data,
