@@ -63,7 +63,7 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
     <Content Include="..\YtDownloader\Assets\AtomicParsley.exe" Link="Assets\AtomicParsley.exe" Condition="Exists('..\YtDownloader\Assets\AtomicParsley.exe')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToPublishDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
