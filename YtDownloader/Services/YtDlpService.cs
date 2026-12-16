@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -66,8 +67,11 @@ public class YtDlpService
 
         // --print after_move:filepath lines (issue #17): bare rooted paths,
         // captured instead of forwarded so the progress UI stays clean. The
-        // null-Data event marks the end of the redirected stdout.
-        var outputFilePaths = new List<string>();
+        // null-Data event marks the end of the redirected stdout. A
+        // ConcurrentQueue keeps the capture safe even if the drain below
+        // times out and the reader is still delivering; a single producer
+        // means FIFO order is exact.
+        var outputFilePaths = new ConcurrentQueue<string>();
         var stdoutEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         process.OutputDataReceived += (_, e) =>
@@ -80,7 +84,7 @@ public class YtDlpService
 
             if (YtDlpOutputParser.IsOutputFilePathLine(e.Data))
             {
-                outputFilePaths.Add(e.Data.Trim());
+                outputFilePaths.Enqueue(e.Data.Trim());
                 return;
             }
 
