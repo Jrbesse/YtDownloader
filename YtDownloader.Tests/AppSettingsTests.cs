@@ -81,6 +81,13 @@ public class AppSettingsTests : IDisposable
         CreateSettings().MaxParallelDownloads.Should().Be(2);
     }
 
+    [Fact]
+    public void DefaultPostDownloadAction_IsNone()
+    {
+        // The default must keep pre-#17 behavior: no extra action on completion.
+        CreateSettings().PostDownloadAction.Should().Be("None");
+    }
+
     // ── Round-trip: save then load ─────────────────────────────────────────────
 
     [Fact]
@@ -144,6 +151,28 @@ public class AppSettingsTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_PreservesPostDownloadAction()
+    {
+        var s1 = CreateSettings();
+        s1.PostDownloadAction = "Play file";
+
+        var s2 = CreateSettings();
+        s2.PostDownloadAction.Should().Be("Play file");
+    }
+
+    [Theory]
+    [InlineData("{\"PostDownloadAction\":\"Open folder\"}", "Open folder")]
+    [InlineData("{\"PostDownloadAction\":\"play file\"}",   "Play file")]   // case-normalized to canonical
+    [InlineData("{\"PostDownloadAction\":\"openfolder\"}",  "Open folder")] // space-insensitive
+    [InlineData("{\"PostDownloadAction\":\"bogus\"}",       "None")]        // unknown → None, never trusted verbatim
+    [InlineData("{\"PostDownloadAction\":null}",            "None")]
+    public void Load_PostDownloadAction_NormalizesStoredValue(string json, string expected)
+    {
+        File.WriteAllText(_tempPath, json);
+        CreateSettings().PostDownloadAction.Should().Be(expected);
+    }
+
+    [Fact]
     public void SaveThenLoad_PreservesAllSettings()
     {
         var s1 = CreateSettings();
@@ -156,6 +185,7 @@ public class AppSettingsTests : IDisposable
         s1.VerboseLogging      = true;
         s1.ShowDiagnostics     = true;
         s1.MaxParallelDownloads = 5;
+        s1.PostDownloadAction  = "Open folder";
 
         var s2 = CreateSettings();
         s2.Theme.Should().Be("Light");
@@ -167,6 +197,7 @@ public class AppSettingsTests : IDisposable
         s2.VerboseLogging.Should().BeTrue();
         s2.ShowDiagnostics.Should().BeTrue();
         s2.MaxParallelDownloads.Should().Be(5);
+        s2.PostDownloadAction.Should().Be("Open folder");
     }
 
     // ── Load edge cases ────────────────────────────────────────────────────────
