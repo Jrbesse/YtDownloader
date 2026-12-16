@@ -61,6 +61,7 @@ No separate installation of these tools is required.
 - Windows App SDK workload
 - .NET 10 SDK
 - Git LFS — the bundled `ffmpeg.exe` / `ffprobe.exe` binaries are stored in Git LFS (they exceed GitHub's 100 MB file limit): `git lfs install && git lfs pull` after cloning
+- .NET MAUI workload — only needed to build the cross-platform shell: `dotnet workload install maui`
 
 > **Note:** The project file lists x86 and ARM64 platform targets, but neither CI nor the release pipeline currently builds or tests those configurations. Building for non-x64 targets from source is unsupported and may require additional adjustments.
 
@@ -71,12 +72,15 @@ No separate installation of these tools is required.
 ```
 YtDownloader/          # Main WinUI 3 application
   Assets/              # Bundled binaries (yt-dlp, ffmpeg, ffprobe, AtomicParsley)
-  Models/              # Data models (DownloadOptions, queue items, etc.)
-  Services/            # YtDlpService, AppSettings, etc.
+  Services/            # Windows-specific services (browser detection, notifications, auto-updater, parallel queue)
   Themes/              # Generic.xaml — NavigationView pane background overrides (transparent)
   ViewModels/          # MVVM view models (CommunityToolkit.Mvvm)
   Views/               # XAML pages (DownloadPage, AdvancedPage, SettingsPage, HistoryPage)
-YtDownloader.Tests/    # xUnit test suite (no network or process calls)
+YtDownloader.Core/     # Platform-agnostic core (net10.0): models, YtDlpService, settings/history
+                       # persistence behind IAppStoragePaths, post-download actions (issue #20)
+YtDownloader.Core.Tests/ # Core tests — plain net10.0, buildable and runnable on any OS
+YtDownloader.Maui/     # .NET MAUI shell — Simple Mode, Windows first (issue #20; other platforms: #21)
+YtDownloader.Tests/    # xUnit test suite for the WinUI app (no network or process calls)
 YtDownloaderLauncher/  # Lightweight launcher executable
 ```
 
@@ -88,6 +92,12 @@ The project ships a unit test suite under `YtDownloader.Tests/` using **xUnit** 
 
 ```
 dotnet test YtDownloader.Tests/YtDownloader.Tests.csproj -p:Platform=x64
+```
+
+The core library has its own suite (`YtDownloader.Core.Tests/`), a plain `net10.0` project that — unlike the WinUI suite — builds and runs on any OS:
+
+```
+dotnet test YtDownloader.Core.Tests/YtDownloader.Core.Tests.csproj
 ```
 
 CI runs the full test suite (with code coverage) and a Release x64 WinUI build on every push and pull request via GitHub Actions. Releases are published automatically when a `v*.*.*` tag is pushed.
