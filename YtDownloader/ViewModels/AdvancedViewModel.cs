@@ -316,7 +316,10 @@ public partial class AdvancedViewModel : ObservableObject
             var format       = options.Format.ToUpper();
             var quality      = options.Quality;
 
-            await _ytDlp.DownloadAsync(options, progress => UpdateItemProgress(item, progress), ct);
+            // The return value is the final file path yt-dlp reported for
+            // THIS item (issue #17); it is a per-item local, so it stays
+            // correct when queue items finish out of order.
+            var outputFilePath = await _ytDlp.DownloadAsync(options, progress => UpdateItemProgress(item, progress), ct);
 
             EnqueueOnUi(() =>
             {
@@ -329,6 +332,12 @@ public partial class AdvancedViewModel : ObservableObject
             EnqueueOnUi(() =>
             {
                 NotificationService.SendDownloadComplete(item.Url, outputFolder);
+
+                // Post-download action (issue #17) — fired on the UI thread
+                // like the toast, with the folder and file this item's
+                // download actually produced. "None" (the default) is a no-op.
+                PostDownloadActions.Run(
+                    AppSettings.Instance.PostDownloadAction, outputFolder, outputFilePath);
 
                 // ObservableCollection — must only be touched from the UI thread.
                 _history.Add(new DownloadHistoryItem

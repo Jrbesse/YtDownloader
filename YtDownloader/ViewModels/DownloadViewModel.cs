@@ -214,7 +214,9 @@ public partial class DownloadViewModel : ObservableObject
                 CookiesFromBrowser = BrowserDetectionService.GetDefaultBrowserForYtDlp(),
             };
 
-            await _ytDlp.DownloadAsync(options, OnProgress, _downloadCts.Token);
+            // The return value is the final file path yt-dlp reported for
+            // this download (issue #17); "Play file" needs it.
+            var outputFilePath = await _ytDlp.DownloadAsync(options, OnProgress, _downloadCts.Token);
 
             CancelVisibility   = Visibility.Visible;
             DownloadVisibility = Visibility.Collapsed;
@@ -224,6 +226,13 @@ public partial class DownloadViewModel : ObservableObject
 
             var completedTitle = string.IsNullOrEmpty(VideoTitle) ? "Download" : VideoTitle;
             NotificationService.SendDownloadComplete(completedTitle, OutputFolder);
+
+            // Post-download action (issue #17). Targets the folder this
+            // download actually ran with — `options` is the snapshot it ran
+            // with, which stays correct even if the form changes mid-flight —
+            // and the file yt-dlp reported. "None" (the default) is a no-op.
+            PostDownloadActions.Run(
+                AppSettings.Instance.PostDownloadAction, options.OutputFolder, outputFilePath);
 
             _history.Add(new DownloadHistoryItem
             {

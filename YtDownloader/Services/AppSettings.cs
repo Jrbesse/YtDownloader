@@ -58,6 +58,14 @@ public partial class AppSettings : ObservableObject
     /// </summary>
     [ObservableProperty] private int    _maxParallelDownloads = 2;
 
+    /// <summary>
+    /// What happens when a download completes (issue #17): one of
+    /// <see cref="PostDownloadActions.Options"/> — "None" (default, the
+    /// pre-#17 behavior), "Open folder", or "Play file". Unrecognized values
+    /// in the settings file are normalized to "None" when loaded.
+    /// </summary>
+    [ObservableProperty] private string _postDownloadAction = PostDownloadActions.NoneValue;
+
     // Auto-save whenever any setting changes
     partial void OnShowDiagnosticsChanged(bool value)      => Save();
     partial void OnThemeChanged(string value)              => Save();
@@ -68,6 +76,7 @@ public partial class AppSettings : ObservableObject
     partial void OnLastOutputFolderChanged(string value)   => Save();
     partial void OnVerboseLoggingChanged(bool value)       => Save();
     partial void OnMaxParallelDownloadsChanged(int value)  => Save();
+    partial void OnPostDownloadActionChanged(string value) => Save();
 
     // ── Serialization model ───────────────────────────────────────────────────
 
@@ -85,6 +94,7 @@ public partial class AppSettings : ObservableObject
         public string LastOutputFolder     { get; init; } = string.Empty;
         public bool   VerboseLogging       { get; init; } = false;
         public int    MaxParallelDownloads { get; init; } = 2;
+        public string PostDownloadAction   { get; init; } = PostDownloadActions.NoneValue;
     }
 
     // ── Load / Save ───────────────────────────────────────────────────────────
@@ -129,6 +139,9 @@ public partial class AppSettings : ObservableObject
             // Hand-edited or corrupt values are clamped, never trusted.
             _maxParallelDownloads = Math.Clamp(data.MaxParallelDownloads,
                                                ParallelDownloadsMin, ParallelDownloadsMax);
+            // Same rule for the action: unrecognized values normalize to
+            // "None" rather than being trusted verbatim.
+            _postDownloadAction   = PostDownloadActions.Normalize(data.PostDownloadAction);
         }
         catch
         {
@@ -154,6 +167,7 @@ public partial class AppSettings : ObservableObject
                 LastOutputFolder     = LastOutputFolder,
                 VerboseLogging       = VerboseLogging,
                 MaxParallelDownloads = MaxParallelDownloads,
+                PostDownloadAction   = PostDownloadAction,
             };
 
             var json = JsonSerializer.Serialize(data,

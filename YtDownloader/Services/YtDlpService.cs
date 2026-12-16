@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -30,7 +31,20 @@ public class YtDlpService
     private static readonly HashSet<string> AudioOnlyFormats =
         new(StringComparer.OrdinalIgnoreCase) { "mp3", "wav", "flac", "ogg", "opus", "m4a" };
 
-    public async Task DownloadAsync(
+    /// <summary>
+    /// Safety timeout for draining redirected stdout after the process exits
+    /// (issue #17). The end-of-stream event normally arrives within
+    /// milliseconds; the bound only protects against a stuck reader.
+    /// </summary>
+    private const int StdoutDrainTimeoutMs = 5000;
+
+    /// <summary>
+    /// Runs one download and returns the final file path yt-dlp reported for
+    /// it via <c>--print after_move:filepath</c>, or null when no path was
+    /// reported (playlist callers get the last finished file). Used by the
+    /// "Play file" post-download action (issue #17).
+    /// </summary>
+    public async Task<string?> DownloadAsync(
         DownloadOptions options,
         Action<DownloadProgress> onProgress,
         CancellationToken ct = default)
@@ -51,9 +65,29 @@ public class YtDlpService
 
         var stderrBuffer = new StringBuilder();
 
+        // --print after_move:filepath lines (issue #17): bare rooted paths,
+        // captured instead of forwarded so the progress UI stays clean. The
+        // null-Data event marks the end of the redirected stdout. A
+        // ConcurrentQueue keeps the capture safe even if the drain below
+        // times out and the reader is still delivering; a single producer
+        // means FIFO order is exact.
+        var outputFilePaths = new ConcurrentQueue<string>();
+        var stdoutEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
         process.OutputDataReceived += (_, e) =>
         {
-            if (e.Data is null) return;
+            if (e.Data is null)
+            {
+                stdoutEnded.TrySetResult();
+                return;
+            }
+
+            if (YtDlpOutputParser.IsOutputFilePathLine(e.Data))
+            {
+                outputFilePaths.Enqueue(e.Data.Trim());
+                return;
+            }
+
             onProgress(ParseProgress(e.Data));
         };
 
@@ -90,7 +124,15 @@ public class YtDlpService
             throw new Exception($"yt-dlp exited with code {process.ExitCode}.{detail}");
         }
 
+        // WaitForExitAsync can return before the async stdout readers have
+        // delivered the final lines — including the --print output the
+        // post-download action needs — so wait for end-of-stream, with a
+        // safety timeout so a stuck reader can never hang the caller.
+        await Task.WhenAny(stdoutEnded.Task, Task.Delay(StdoutDrainTimeoutMs));
+
         onProgress(new DownloadProgress { Status = "Done!", Percent = 100, IsIndeterminate = false });
+
+        return YtDlpOutputParser.LastOutputFilePath(outputFilePaths);
     }
 
     internal static List<string> BuildArguments(DownloadOptions options)
@@ -229,6 +271,22 @@ public class YtDlpService
 
         args.Add("-o"); args.Add(outputTemplate);
         args.Add("--newline");
+        // Report the final file path of every finished file after all
+        // post-processing (issue #17) — one bare rooted path per file on
+        // stdout. DownloadAsync captures those lines for the "Play file"
+        // post-download action.
+        //
+        // --print implies --quiet in yt-dlp, which would silence every
+        // [download]/[info] line ParseProgress parses (the progress UI
+        // would sit on "Fetching video info…" until "Done!"). --no-quiet
+        // restores the full progress stream while --print still emits the
+        // trailing path line — verified with yt-dlp 2026.12.12: --print
+        // alone yields only the path line on stdout, the pair yields all
+        // progress lines plus the path, and YtDlpOutputParser ignores the
+        // bracketed lines. Keep the two flags together (pinned by
+        // BuildArguments_PrintFlag_IsPairedWithNoQuiet).
+        args.Add("--print"); args.Add("after_move:filepath");
+        args.Add("--no-quiet");
         args.Add(options.Url);
 
         return args;
