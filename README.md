@@ -15,7 +15,7 @@ Built with **WinUI 3**, **.NET 10**, and **yt-dlp**. No installation required �
 - Remembers your last output folder
 
 ### Advanced Mode
-- **Download queue** — queue multiple URLs for sequential processing
+- **Download queue** — queue multiple URLs for parallel processing (configurable concurrency, default 2)
 - **Extended formats** — MKV, WebM, FLAC, OGG, OPUS, M4A
 - **Video codec selection** — H.264, H.265/HEVC, AV1, VP9
 - **Audio bitrate control** — 128k, 192k, 320k

@@ -40,7 +40,7 @@
                         TextWrapping="Wrap"
                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     <TextBlock
-                        Text="Paste one URL per line. All items will be processed sequentially."
+                        Text="Paste one URL per line. Items download in parallel, up to the limit chosen in Settings → Advanced Mode."
                         Style="{ThemeResource CaptionTextBlockStyle}"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>

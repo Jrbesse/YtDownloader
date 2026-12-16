@@ -4,6 +4,12 @@ All notable changes to YtDownloader will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Parallel queue processing in Advanced Mode — the download queue now runs several downloads at once instead of strictly sequentially. Concurrency is configurable under Settings → Advanced Mode (1–8, default 2). Stop cancels every in-flight download; items that never started are marked cancelled. (#15)
+
 ## [1.2.0] - 2026-12-09
 
 ### Changed

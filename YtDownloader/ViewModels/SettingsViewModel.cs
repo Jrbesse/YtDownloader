@@ -74,6 +74,32 @@ public partial class SettingsViewModel : ObservableObject
 
     public List<string> AvailableThemes { get; } = new() { "System", "Light", "Dark" };
 
+    // Parallel downloads (issue #15): bound to a ComboBox whose items are
+    // "1".."8" — strings, mirroring the theme selector above. The persisted
+    // setting is an int; the clamp keeps the selection in sync with the range
+    // the queue processor will actually honor.
+    public List<string> ParallelDownloadsOptions { get; } = new(
+        Enumerable.Range(AppSettings.ParallelDownloadsMin,
+                         AppSettings.ParallelDownloadsMax - AppSettings.ParallelDownloadsMin + 1)
+                  .Select(n => n.ToString()));
+
+    public string SelectedParallelDownloads
+    {
+        get => Math.Clamp(AppSettings.Instance.MaxParallelDownloads,
+                          AppSettings.ParallelDownloadsMin,
+                          AppSettings.ParallelDownloadsMax).ToString();
+        set
+        {
+            if (!int.TryParse(value, out var parsed)) return;
+            var clamped = Math.Clamp(parsed,
+                                     AppSettings.ParallelDownloadsMin,
+                                     AppSettings.ParallelDownloadsMax);
+            if (AppSettings.Instance.MaxParallelDownloads == clamped) return;
+            AppSettings.Instance.MaxParallelDownloads = clamped;
+            OnPropertyChanged();
+        }
+    }
+
     // ── Dependency versions ───────────────────────────────────────────────────
 
     public async Task LoadVersionsAsync()
