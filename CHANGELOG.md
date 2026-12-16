@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Configurable post-download actions — a new setting under Settings → Preferences chooses what happens when a download completes: **None** (default — today's behavior, notification only), **Open folder** (opens the output folder in Explorer), or **Play file** (opens the finished file with its default associated app). Applies to both Simple and Advanced modes; in Advanced Mode each queue item fires its own action with the file that item produced. To support Play file, yt-dlp now reports each finished file's final path (`--print after_move:filepath`), which the app captures instead of showing it as progress. (#17)
 - History replay — every new history entry records a snapshot of the exact download options it ran with (format, quality, codec, bitrate, SponsorBlock, cookie source, playlist range, thumbnails, subtitles, output template, output folder), and the History page gains a **Re-queue** button that restores those options into the Simple or Advanced form so the download can be run again as-is. Entries persisted by older versions still load; they re-queue with best-effort defaults built from the stored title/URL/format/quality. (#16)
 - Parallel queue processing in Advanced Mode — the download queue now runs several downloads at once instead of strictly sequentially. Concurrency is configurable under Settings → Advanced Mode (1–8, default 2). Stop cancels every in-flight download; items that never started are marked cancelled. (#15)
 

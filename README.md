@@ -30,6 +30,7 @@ Built with **WinUI 3**, **.NET 10**, and **yt-dlp**. No installation required �
 ### General
 - **Verbose logging** — stream raw yt-dlp output during downloads; full error output on failure
 - **Windows toast notifications** on download completion
+- **Post-download actions** — optionally open the output folder or play the finished file with its default app when a download completes (Settings → Preferences)
 - **Auto-update check** for yt-dlp on launch
 - **Persistent settings and download history**
 - **History replay** — re-queue a past download from History with its original options
@@ -102,6 +103,7 @@ Settings are persisted to `%LocalAppData%\YtDownloader\settings.json`.
 | Theme | System | Light / Dark / System |
 | Advanced Mode | Off | Enable the Advanced Mode UI |
 | Show Notifications | On | Windows toast notifications on completion |
+| Post-Download Action | None | None / Open folder / Play file when a download completes |
 | Auto-Check Updates | On | Check for a newer yt-dlp on launch |
 | Remember Output Folder | On | Restore the last-used output folder |
 | Verbose Logging | Off | Show raw yt-dlp output in a log panel |
