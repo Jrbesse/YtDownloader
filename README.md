@@ -71,6 +71,7 @@ YtDownloader/          # Main WinUI 3 application
   Assets/              # Bundled binaries (yt-dlp, ffmpeg, ffprobe, AtomicParsley)
   Models/              # Data models (DownloadOptions, queue items, etc.)
   Services/            # YtDlpService, AppSettings, etc.
+  Themes/              # Generic.xaml — NavigationView pane background overrides (transparent)
   ViewModels/          # MVVM view models (CommunityToolkit.Mvvm)
   Views/               # XAML pages (DownloadPage, AdvancedPage, SettingsPage, HistoryPage)
 YtDownloader.Tests/    # xUnit test suite (no network or process calls)
@@ -108,7 +109,11 @@ Settings are persisted to `%LocalAppData%\YtDownloader\settings.json`.
 
 ## Roadmap
 
-- [ ] Parallel queue processing (currently sequential)
-- [ ] History replay — re-queue a past download with its original options
-- [ ] Configurable post-download actions (open folder, play file)
-- [ ] Cross-platform support (macOS / Linux)
+Roadmap items are tracked as GitHub issues — the [Issues](https://github.com/Jrbesse/YtDownloader/issues) tab is the queue:
+
+- [#15](https://github.com/Jrbesse/YtDownloader/issues/15) — Parallel queue processing
+- [#16](https://github.com/Jrbesse/YtDownloader/issues/16) — History replay (re-queue a past download)
+- [#17](https://github.com/Jrbesse/YtDownloader/issues/17) — Configurable post-download actions
+- [#18](https://github.com/Jrbesse/YtDownloader/issues/18) — Cross-platform support — **decided 2026-12-10: .NET MAUI**, core + platform equivalents, after the items above; work tracked in [#20](https://github.com/Jrbesse/YtDownloader/issues/20) (foundation) and [#21](https://github.com/Jrbesse/YtDownloader/issues/21) (platform equivalents)
+
+*(This checklist was migrated to issues on 2026-12-10; please work from the issues, not from this section.)*
