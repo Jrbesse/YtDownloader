@@ -24,6 +24,21 @@ jobs:
       - name: Restore NuGet packages
         run: dotnet restore YtDownloader/YtDownloader.sln -p:Platform=x64
 
+      # Pre-build the core library so the test-project build finds it up to
+      # date. The test project's transitive reference graph (Tests -> WinUI
+      # app -> Core) makes msbuild schedule Core twice in one invocation —
+      # the outer closure build and the app's nested build — and on Windows
+      # the two writers race on obj\...\Core.AssemblyInfo.cs (deterministic
+      # MSB3713: runs 49915408466 and 49916252780). With Core already built,
+      # both nested builds skip the up-to-date targets, so no write races.
+      # Verified on a local repro: warm builds do not rewrite AssemblyInfo.cs.
+      - name: Build core library (pre-warm for the test build)
+        run: >
+          dotnet build YtDownloader.Core/YtDownloader.Core.csproj
+          --no-restore
+          --configuration Release
+          -p:Platform=x64
+
       - name: Build test project
         run: >
           dotnet build YtDownloader.Tests/YtDownloader.Tests.csproj
@@ -40,6 +55,20 @@ jobs:
           --logger "trx;LogFileName=test-results.trx"
           --results-directory TestResults
           --collect:"XPlat Code Coverage"
+
+      # Core tests (issue #20): plain net10.0 project — no Platform flag, no
+      # coverage collection; the sln restore above already restored it.
+      - name: Build Core test project
+        run: >
+          dotnet build YtDownloader.Core.Tests/YtDownloader.Core.Tests.csproj
+          --no-restore
+          --configuration Release
+
+      - name: Run Core tests
+        run: >
+          dotnet test YtDownloader.Core.Tests/YtDownloader.Core.Tests.csproj
+          --no-build
+          --configuration Release
 
       - name: Generate coverage report
         if: always()
@@ -108,3 +137,28 @@ jobs:
           --runtime win-x64
           --self-contained true
           --no-restore
+
+  # ── Job 3: Build the MAUI shell (issue #20) ────────────────────────────────
+  # The shell is deliberately not part of YtDownloader.sln (the test job
+  # restores the solution without the MAUI workload), so it gets its own job
+  # that installs the workload first — per issue #20's acceptance criteria.
+  build-maui:
+    name: Build MAUI Shell (Release)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install .NET MAUI workload
+        run: dotnet workload install maui
+
+      - name: Build MAUI shell (Release)
+        run: >
+          dotnet build YtDownloader.Maui/YtDownloader.Maui.csproj
+          --configuration Release

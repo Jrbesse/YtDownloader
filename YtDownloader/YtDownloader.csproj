@@ -51,6 +51,12 @@
 	    <PackagePath>\</PackagePath>
 	  </None>
 	</ItemGroup>
+
+	<ItemGroup>
+	  <!-- Platform-agnostic core (issue #20): models, yt-dlp service,
+	       settings/history persistence, post-download actions. -->
+	  <ProjectReference Include="..\YtDownloader.Core\YtDownloader.Core.csproj" />
+	</ItemGroup>
 </Project>
 
 

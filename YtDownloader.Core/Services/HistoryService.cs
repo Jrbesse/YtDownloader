@@ -15,19 +15,9 @@ public class HistoryService
 
     // Computed fresh each call — avoids all static initializer ordering issues.
     // Path.Combine with a null first arg was the source of the NullReferenceException.
-    public static string StoragePath
-    {
-        get
-        {
-            var localAppData =
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-            if (string.IsNullOrEmpty(localAppData))
-                localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? AppContext.BaseDirectory;
-
-            return Path.Combine(localAppData, "YtDownloader", "history.json");
-        }
-    }
+    // Resolution lives in LocalAppDataStoragePaths (issue #20) so the WinUI
+    // app's diagnostics and the MAUI shell's persistence agree on one source.
+    public static string StoragePath => LocalAppDataStoragePaths.Instance.HistoryPath;
 
     // Diagnostics
     public string? LastLoadError { get; private set; }
@@ -36,10 +26,24 @@ public class HistoryService
 
     public ObservableCollection<DownloadHistoryItem> Items { get; } = new();
 
+    private readonly IAppStoragePaths _storage;
     private readonly string? _overridePath;
 
     private HistoryService()
+        : this(LocalAppDataStoragePaths.Instance)
     {
+    }
+
+    /// <summary>
+    /// Constructor for unit tests and platform front-ends with their own
+    /// storage convention (issue #20) — persists through the supplied paths
+    /// instead of the AppData default.
+    /// </summary>
+    internal HistoryService(IAppStoragePaths storagePaths)
+    {
+        if (storagePaths is null)
+            throw new ArgumentException("Storage paths must not be null.", nameof(storagePaths));
+        _storage = storagePaths;
         Load();
     }
 
@@ -48,6 +52,7 @@ public class HistoryService
     {
         if (string.IsNullOrWhiteSpace(storagePath))
             throw new ArgumentException("Storage path must not be null or whitespace.", nameof(storagePath));
+        _storage = LocalAppDataStoragePaths.Instance; // unused — _overridePath wins
         _overridePath = Path.GetFullPath(storagePath);
         Load();
     }
@@ -68,7 +73,7 @@ public class HistoryService
     {
         try
         {
-            var path = _overridePath ?? StoragePath;   // single call — consistent for the whole load
+            var path = _overridePath ?? _storage.HistoryPath;   // single call — consistent for the whole load
             LastLoadInfo = $"Resolved path: {path}";
 
             if (!File.Exists(path))
@@ -124,7 +129,7 @@ public class HistoryService
     {
         try
         {
-            var path = _overridePath ?? StoragePath;
+            var path = _overridePath ?? _storage.HistoryPath;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
             var json = JsonSerializer.Serialize(Items.ToList(),
