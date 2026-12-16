@@ -493,6 +493,71 @@ public class YtDlpServiceTests
         args[ffmpegIndex + 1].Should().EndWith("ffmpeg.exe");
     }
 
+    // ── Post-download action: --print after_move:filepath (issue #17) ─────────
+
+    [Fact]
+    public void BuildArguments_AlwaysContainsPrintAfterMoveFilepath()
+    {
+        // yt-dlp must report the final file path of every finished file so
+        // the "Play file" post-download action has something to launch.
+        Args(BasicOptions()).Should().ContainInOrder("--print", "after_move:filepath");
+    }
+
+    [Fact]
+    public void BuildArguments_PrintFlag_ComesBeforeTheUrl()
+    {
+        var options = BasicOptions();
+        var args = Args(options);
+        var printIndex = args.IndexOf("--print");
+        printIndex.Should().BeGreaterThan(-1);
+        args.IndexOf(options.Url).Should().BeGreaterThan(printIndex);
+    }
+
+    // ── YtDlpOutputParser (issue #17) ──────────────────────────────────────────
+
+    [Theory]
+    [InlineData(@"C:\Users\me\Downloads\video.mp4", true)]
+    [InlineData(@"\\server\share\videos\clip.mkv", true)]
+    [InlineData(@"  C:\Users\me\Downloads\with spaces.mp4  ", true)]  // trimmed
+    [InlineData("[download]  50.0% of  123.45MiB at  1.23MiB/s ETA 00:30", false)]
+    [InlineData("[download] Destination: C:\\tmp\\part.f399.mp4", false)] // tagged, even with a path in it
+    [InlineData("[info] Testing format", false)]
+    [InlineData("[Merger] Merging formats into \"clip.mp4\"", false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData(null, false)]
+    [InlineData("WARNING: no subtitles found", false)]
+    [InlineData("12345 bytes of data", false)]
+    public void IsOutputFilePathLine_ClassifiesCandidateLines(string? line, bool expected)
+    {
+        YtDlpOutputParser.IsOutputFilePathLine(line).Should().Be(expected);
+    }
+
+    [Fact]
+    public void LastOutputFilePath_ReturnsLastCandidate()
+    {
+        // A playlist prints one path per finished file; the last one is the
+        // most recently finished. Bracketed lines interleaved with them are
+        // never candidates.
+        var lines = new[]
+        {
+            "[download] Destination: C:\\tmp\\part.f399.mp4",
+            @"C:\Users\me\Downloads\first.mp4",
+            "[Merger] Merging formats into \"C:\\Users\\me\\Downloads\\second.mp4\"",
+            @"C:\Users\me\Downloads\second.mp4",
+        };
+
+        YtDlpOutputParser.LastOutputFilePath(lines)
+            .Should().Be(@"C:\Users\me\Downloads\second.mp4");
+    }
+
+    [Fact]
+    public void LastOutputFilePath_NoCandidates_ReturnsNull()
+    {
+        YtDlpOutputParser.LastOutputFilePath(Array.Empty<string>()).Should().BeNull();
+        YtDlpOutputParser.LastOutputFilePath(new[] { "[download] 100%", "[info] done" }).Should().BeNull();
+    }
+
     // ── ParseProgress ──────────────────────────────────────────────────────────
 
     [Fact]
