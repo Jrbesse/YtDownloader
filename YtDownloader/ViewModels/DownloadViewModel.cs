@@ -182,6 +182,22 @@ public partial class DownloadViewModel : ObservableObject
 
     private bool CanDownload() => !YtDlpUpdateState.IsSwappingFile;
 
+    /// <summary>
+    /// Builds the Simple Mode completion display values from the options
+    /// snapshot the download actually ran with (issue #25). Returns
+    /// (DoneMessage, OutputPath). The live form property is deliberately NOT
+    /// consulted: the UI stays interactive while a download is in flight, so
+    /// by the time the completion block runs the form's folder may already
+    /// point somewhere the file was not written to. Extracted as a pure
+    /// function so the mid-download-change case is unit-testable — the
+    /// full Download() path spawns yt-dlp, which this suite never does.
+    /// </summary>
+    internal static (string DoneMessage, string OutputPath) BuildCompletionDisplay(DownloadOptions ranWith)
+    {
+        var folder = ranWith.OutputFolder ?? string.Empty;
+        return ($"Saved to {folder}", folder);
+    }
+
     [RelayCommand(CanExecute = nameof(CanDownload))]
     private async Task Download()
     {
@@ -222,10 +238,17 @@ public partial class DownloadViewModel : ObservableObject
             DownloadVisibility = Visibility.Collapsed;
             ProgressVisibility = Visibility.Collapsed;
             DoneVisibility     = Visibility.Visible;
-            DoneMessage        = $"Saved to {OutputFolder}";
+
+            // Snapshot what the completion path displays (issue #25), the
+            // same shape as AdvancedViewModel.ProcessQueueItem: `options` is
+            // the snapshot this download ran with, so the done message,
+            // notification and history entry stay correct even when the form
+            // is edited while the download is in flight.
+            var (doneMessage, outputFolder) = BuildCompletionDisplay(options);
+            DoneMessage        = doneMessage;
 
             var completedTitle = string.IsNullOrEmpty(VideoTitle) ? "Download" : VideoTitle;
-            NotificationService.SendDownloadComplete(completedTitle, OutputFolder);
+            NotificationService.SendDownloadComplete(completedTitle, outputFolder);
 
             // Post-download action (issue #17). Targets the folder this
             // download actually ran with — `options` is the snapshot it ran
@@ -238,7 +261,7 @@ public partial class DownloadViewModel : ObservableObject
             {
                 Title       = string.IsNullOrEmpty(VideoTitle) ? "Download" : VideoTitle,
                 Url         = Url,
-                OutputPath  = OutputFolder,
+                OutputPath  = outputFolder,
                 Format      = SelectedFormat.ToUpper(),
                 Quality     = SelectedQuality,
                 CompletedAt = DateTime.Now,

@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Simple Mode history entries, the "Saved to …" message and the completion toast now record the output folder the download actually ran with (the options snapshot), instead of the live form value that can be edited while a download is in flight — matching the snapshot behavior Advanced Mode has had since #16. (#25)
+
 ### Added
 
 - Configurable post-download actions — a new setting under Settings → Preferences chooses what happens when a download completes: **None** (default — today's behavior, notification only), **Open folder** (opens the output folder in Explorer), or **Play file** (opens the finished file with its default associated app). Applies to both Simple and Advanced modes; in Advanced Mode each queue item fires its own action with the file that item produced. To support Play file, yt-dlp now reports each finished file's final path (`--print after_move:filepath`), which the app captures instead of showing it as progress. (#17)
