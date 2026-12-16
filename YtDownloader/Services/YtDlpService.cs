@@ -274,8 +274,19 @@ public class YtDlpService
         // Report the final file path of every finished file after all
         // post-processing (issue #17) — one bare rooted path per file on
         // stdout. DownloadAsync captures those lines for the "Play file"
-        // post-download action; the flag does not change the download.
+        // post-download action.
+        //
+        // --print implies --quiet in yt-dlp, which would silence every
+        // [download]/[info] line ParseProgress parses (the progress UI
+        // would sit on "Fetching video info…" until "Done!"). --no-quiet
+        // restores the full progress stream while --print still emits the
+        // trailing path line — verified with yt-dlp 2026.12.12: --print
+        // alone yields only the path line on stdout, the pair yields all
+        // progress lines plus the path, and YtDlpOutputParser ignores the
+        // bracketed lines. Keep the two flags together (pinned by
+        // BuildArguments_PrintFlag_IsPairedWithNoQuiet).
         args.Add("--print"); args.Add("after_move:filepath");
+        args.Add("--no-quiet");
         args.Add(options.Url);
 
         return args;

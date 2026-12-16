@@ -513,6 +513,21 @@ public class YtDlpServiceTests
         args.IndexOf(options.Url).Should().BeGreaterThan(printIndex);
     }
 
+    [Fact]
+    public void BuildArguments_PrintFlag_IsPairedWithNoQuiet()
+    {
+        // --print implies --quiet in yt-dlp, which silences the
+        // [download]/[info] progress lines ParseProgress parses (the
+        // progress UI would freeze on "Fetching video info…" until
+        // "Done!"). --no-quiet must travel with --print so the progress
+        // stream survives while the after_move:filepath path line is
+        // still emitted. Review finding on PR #24 (verified empirically
+        // with yt-dlp 2026.12.12).
+        var args = Args(BasicOptions());
+        args.Should().Contain("--no-quiet");
+        args.Should().ContainInOrder("--print", "after_move:filepath", "--no-quiet");
+    }
+
     // ── YtDlpOutputParser (issue #17) ──────────────────────────────────────────
 
     [Theory]
