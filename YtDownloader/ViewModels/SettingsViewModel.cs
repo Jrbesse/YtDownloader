@@ -74,6 +74,22 @@ public partial class SettingsViewModel : ObservableObject
 
     public List<string> AvailableThemes { get; } = new() { "System", "Light", "Dark" };
 
+    // Post-download action (issue #17): bound to a ComboBox whose items are
+    // the three action names; the persisted setting is the same string, and
+    // unknown persisted values are normalized by AppSettings on load.
+    public List<string> PostDownloadActionOptions { get; } = new(PostDownloadActions.Options);
+
+    public string SelectedPostDownloadAction
+    {
+        get => AppSettings.Instance.PostDownloadAction;
+        set
+        {
+            if (AppSettings.Instance.PostDownloadAction == value) return;
+            AppSettings.Instance.PostDownloadAction = value;
+            OnPropertyChanged();
+        }
+    }
+
     // Parallel downloads (issue #15): bound to a ComboBox whose items are
     // "1".."8" — strings, mirroring the theme selector above. The persisted
     // setting is an int; the clamp keeps the selection in sync with the range

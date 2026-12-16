@@ -118,6 +118,25 @@
                         <ToggleSwitch
                             Header="Show verbose yt-dlp output during downloads"
                             IsOn="{x:Bind ViewModel.VerboseLogging, Mode=TwoWay}" />
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="After a download completes" />
+                                <TextBlock
+                                    Text="Open the output folder, or play the finished file with its default app. Applies to both Simple and Advanced modes."
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                Grid.Column="1"
+                                ItemsSource="{x:Bind ViewModel.PostDownloadActionOptions}"
+                                SelectedItem="{x:Bind ViewModel.SelectedPostDownloadAction, Mode=TwoWay}"
+                                MinWidth="120"
+                                VerticalAlignment="Center" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </StackPanel>
