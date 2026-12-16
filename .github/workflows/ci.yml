@@ -24,6 +24,21 @@ jobs:
       - name: Restore NuGet packages
         run: dotnet restore YtDownloader/YtDownloader.sln -p:Platform=x64
 
+      # Pre-build the core library so the test-project build finds it up to
+      # date. The test project's transitive reference graph (Tests -> WinUI
+      # app -> Core) makes msbuild schedule Core twice in one invocation —
+      # the outer closure build and the app's nested build — and on Windows
+      # the two writers race on obj\...\Core.AssemblyInfo.cs (deterministic
+      # MSB3713: runs 49915408466 and 49916252780). With Core already built,
+      # both nested builds skip the up-to-date targets, so no write races.
+      # Verified on a local repro: warm builds do not rewrite AssemblyInfo.cs.
+      - name: Build core library (pre-warm for the test build)
+        run: >
+          dotnet build YtDownloader.Core/YtDownloader.Core.csproj
+          --no-restore
+          --configuration Release
+          -p:Platform=x64
+
       - name: Build test project
         run: >
           dotnet build YtDownloader.Tests/YtDownloader.Tests.csproj

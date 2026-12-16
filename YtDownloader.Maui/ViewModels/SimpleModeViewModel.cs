@@ -97,7 +97,7 @@ public partial class SimpleModeViewModel : ObservableObject
     /// <summary>Quality is meaningless for audio-only formats — hide the picker.</summary>
     public bool ShowQuality => SelectedFormat is not ("MP3" or "WAV");
 
-    public IReadOnlyList<string> Qualities { get; } = new()
+    public IReadOnlyList<string> Qualities { get; } = new[]
     {
         "Best available", "2160p (4K)", "1440p", "1080p", "720p", "480p", "360p"
     };
