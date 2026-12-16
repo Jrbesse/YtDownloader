@@ -4,8 +4,8 @@ using System.Text.Json;
 namespace YtDownloader.Services;
 
 /// <summary>
-/// Persisted app-wide settings. Saved to
-/// %LocalAppData%\YtDownloader\settings.json on every change.
+/// Persisted app-wide settings. Saved to the path from <see cref="IAppStoragePaths"/>
+/// — by default %LocalAppData%\YtDownloader\settings.json — on every change.
 ///
 /// Add new settings as [ObservableProperty] fields and call Save()
 /// in the corresponding partial On___Changed method.
@@ -15,6 +15,7 @@ public partial class AppSettings : ObservableObject
     private static readonly Lazy<AppSettings> _lazyInstance = new(() => new AppSettings());
     public static AppSettings Instance => _lazyInstance.Value;
 
+    private readonly IAppStoragePaths _storage;
     private readonly string? _overridePath;
 
     private string SettingsPath
@@ -22,15 +23,7 @@ public partial class AppSettings : ObservableObject
         get
         {
             if (_overridePath is not null) return _overridePath;
-
-            var localAppData =
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-            if (string.IsNullOrEmpty(localAppData))
-                localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA")
-                    ?? AppContext.BaseDirectory;
-
-            return Path.Combine(localAppData, "YtDownloader", "settings.json");
+            return _storage.SettingsPath;
         }
     }
 
@@ -100,7 +93,20 @@ public partial class AppSettings : ObservableObject
     // ── Load / Save ───────────────────────────────────────────────────────────
 
     private AppSettings()
+        : this(LocalAppDataStoragePaths.Instance)
     {
+    }
+
+    /// <summary>
+    /// Constructor for unit tests and platform front-ends with their own
+    /// storage convention (issue #20) — persists through the supplied paths
+    /// instead of the AppData default.
+    /// </summary>
+    internal AppSettings(IAppStoragePaths storagePaths)
+    {
+        if (storagePaths is null)
+            throw new ArgumentException("Storage paths must not be null.", nameof(storagePaths));
+        _storage = storagePaths;
         Load();
     }
 
@@ -109,6 +115,7 @@ public partial class AppSettings : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(settingsPath))
             throw new ArgumentException("Settings path must not be null or whitespace.", nameof(settingsPath));
+        _storage = LocalAppDataStoragePaths.Instance; // unused — _overridePath wins
         _overridePath = Path.GetFullPath(settingsPath);
         Load();
     }

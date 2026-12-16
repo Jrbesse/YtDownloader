@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Platform-agnostic core (issue #20): the logic that must not change when a
+    new platform front-end arrives — data models, yt-dlp argument building and
+    progress parsing, settings/history persistence (storage locations behind
+    IAppStoragePaths), post-download actions, and the Simple Mode completion
+    rule. Deliberately plain net10.0: no Windows-only APIs, no UI types, so
+    the suite here builds and runs on any OS. Consumed by the WinUI app
+    (YtDownloader/), the MAUI shell (YtDownloader.Maui/), and both test
+    projects. Namespaces are unchanged (YtDownloader.Models /
+    YtDownloader.Services) so neither consumers nor tests needed using edits.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>YtDownloader.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- AdvancedDownloadQueueItem and AppSettings use ObservableObject /
+         [ObservableProperty]; same version the WinUI app pins. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>

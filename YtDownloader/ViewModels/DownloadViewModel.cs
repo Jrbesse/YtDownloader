@@ -188,15 +188,13 @@ public partial class DownloadViewModel : ObservableObject
     /// (DoneMessage, OutputPath). The live form property is deliberately NOT
     /// consulted: the UI stays interactive while a download is in flight, so
     /// by the time the completion block runs the form's folder may already
-    /// point somewhere the file was not written to. Extracted as a pure
-    /// function so the mid-download-change case is unit-testable — the
-    /// full Download() path spawns yt-dlp, which this suite never does.
+    /// point somewhere the file was not written to. The rule itself lives in
+    /// the shared <see cref="CompletionDisplay"/> helper (issue #20) so the
+    /// MAUI shell cannot drift from it; this wrapper keeps the suite that
+    /// pins the rule pointed at the app's own entry point.
     /// </summary>
     internal static (string DoneMessage, string OutputPath) BuildCompletionDisplay(DownloadOptions ranWith)
-    {
-        var folder = ranWith.OutputFolder ?? string.Empty;
-        return ($"Saved to {folder}", folder);
-    }
+        => CompletionDisplay.Build(ranWith);
 
     [RelayCommand(CanExecute = nameof(CanDownload))]
     private async Task Download()
