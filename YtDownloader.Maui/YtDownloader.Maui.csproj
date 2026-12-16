@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    .NET MAUI shell (issue #20): the cross-platform front-end foundation from
+    roadmap #18 — Simple Mode only, Windows first. Platform-specific
+    equivalents (browser cookie detection, notifications, packaging, the other
+    platform TFMs) are issue #21 scope and will extend TargetFrameworks below.
+
+    Deliberately NOT part of YtDownloader.sln: the CI test job restores the
+    solution without the MAUI workload installed, and a MAUI project in the
+    sln would make that job depend on the workload. The dedicated
+    build-maui CI job installs the workload and builds this project directly.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows10.0.19041.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>YtDownloader.Maui</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <ApplicationTitle>YT Downloader</ApplicationTitle>
+    <ApplicationId>Jrbesse.YtDownloader.Maui</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <!-- Unpackaged, matching the WinUI app's portable-ZIP distribution model;
+         see https://aka.ms/maui-template-unpackaged. -->
+    <WindowsPackageType>None</WindowsPackageType>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <!-- SimpleModeViewModel uses ObservableObject / [ObservableProperty] /
+         [RelayCommand]; same version the WinUI app and Core pin. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shared platform-agnostic core (issue #20). -->
+    <ProjectReference Include="..\YtDownloader.Core\YtDownloader.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Bundled tools, shared with the WinUI app — one copy on disk, linked
+         here so YtDlpService finds them at <exe dir>\Assets\ exactly like in
+         the WinUI app. Without Git LFS these are pointer files; the build
+         still works, only running the shell needs `git lfs pull`. -->
+    <Content Include="..\YtDownloader\Assets\yt-dlp.exe" Link="Assets\yt-dlp.exe" Condition="Exists('..\YtDownloader\Assets\yt-dlp.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\YtDownloader\Assets\ffmpeg.exe" Link="Assets\ffmpeg.exe" Condition="Exists('..\YtDownloader\Assets\ffmpeg.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\YtDownloader\Assets\ffprobe.exe" Link="Assets\ffprobe.exe" Condition="Exists('..\YtDownloader\Assets\ffprobe.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\YtDownloader\Assets\AtomicParsley.exe" Link="Assets\AtomicParsley.exe" Condition="Exists('..\YtDownloader\Assets\AtomicParsley.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToPublishDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

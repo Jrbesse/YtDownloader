@@ -122,3 +122,28 @@ jobs:
           --runtime win-x64
           --self-contained true
           --no-restore
+
+  # ── Job 3: Build the MAUI shell (issue #20) ────────────────────────────────
+  # The shell is deliberately not part of YtDownloader.sln (the test job
+  # restores the solution without the MAUI workload), so it gets its own job
+  # that installs the workload first — per issue #20's acceptance criteria.
+  build-maui:
+    name: Build MAUI Shell (Release)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install .NET MAUI workload
+        run: dotnet workload install maui
+
+      - name: Build MAUI shell (Release)
+        run: >
+          dotnet build YtDownloader.Maui/YtDownloader.Maui.csproj
+          --configuration Release

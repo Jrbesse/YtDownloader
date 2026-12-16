@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="YtDownloader.Maui.MainPage"
+             Title="YT Downloader — Simple Mode">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,16" Spacing="14" MaximumWidthRequest="720">
+
+            <Label Text="Simple Mode" FontSize="28" FontAttributes="Bold" />
+
+            <Entry Placeholder="Paste a video or playlist URL…"
+                   Text="{Binding Url}" />
+
+            <HorizontalStackLayout Spacing="10">
+                <Button Text="Paste" Command="{Binding PasteCommand}" />
+                <Label Text="{Binding PlaylistMessage}"
+                       IsVisible="{Binding IsPlaylist}"
+                       TextColor="#B8860B"
+                       VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <!-- Video preview (YouTube URLs only, debounced — as in the WinUI app) -->
+            <ActivityIndicator IsRunning="{Binding IsPreviewLoading}"
+                               IsVisible="{Binding IsPreviewLoading}" />
+            <Border IsVisible="{Binding IsPreviewVisible}"
+                    Stroke="#DDDDDD" StrokeThickness="1" Padding="12">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding PreviewLabel}" FontAttributes="Bold" />
+                    <Label Text="{Binding VideoTitle}" FontSize="16" />
+                    <Label Text="{Binding ChannelName}" />
+                    <Label Text="{Binding VideoDuration}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Picker ItemsSource="{Binding Formats}"
+                    SelectedItem="{Binding SelectedFormat}"
+                    Title="Format" />
+
+            <Picker ItemsSource="{Binding Qualities}"
+                    SelectedItem="{Binding SelectedQuality}"
+                    Title="Quality"
+                    IsVisible="{Binding ShowQuality}" />
+
+            <Entry Placeholder="Output folder" Text="{Binding OutputFolder}" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Download"
+                        Command="{Binding DownloadCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        HorizontalOptions="Fill" />
+                <Button Grid.Column="1"
+                        Text="Cancel"
+                        Command="{Binding CancelDownloadCommand}"
+                        IsEnabled="{Binding IsBusy}" />
+            </Grid>
+
+            <!-- Progress (visible while a download is in flight) -->
+            <ProgressBar Progress="{Binding ProgressFraction}"
+                         IsVisible="{Binding IsBusy}" />
+            <ActivityIndicator IsRunning="{Binding IsIndeterminate}"
+                               IsVisible="{Binding IsIndeterminate}" />
+            <Label Text="{Binding ProgressStatus}" FontAttributes="Bold"
+                   IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ProgressDetail}" IsVisible="{Binding IsBusy}" />
+
+            <Label Text="{Binding DoneMessage}"
+                   IsVisible="{Binding IsDoneVisible}"
+                   TextColor="Green" FontAttributes="Bold" />
+
+            <Label Text="{Binding ErrorDetail}"
+                   IsVisible="{Binding HasError}"
+                   TextColor="Red" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
