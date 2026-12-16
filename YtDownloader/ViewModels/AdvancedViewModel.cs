@@ -120,6 +120,67 @@ public partial class AdvancedViewModel : ObservableObject
         {
             _outputFolder = AppSettings.Instance.LastOutputFolder;
         }
+
+        // A re-queue from the History page may have been handed off just
+        // before this page was constructed (issue #16).
+        var requeue = RequeueHandoff.Consume(advancedForm: true);
+        if (requeue is not null)
+            ApplyRequeue(requeue.Options);
+    }
+
+    /// <summary>
+    /// Restores a re-queued download's original options into the Advanced form
+    /// (issue #16). Called from the constructor when a re-queue request was
+    /// handed off just before this page was constructed, and from MainWindow
+    /// when the navigation frame reuses an already-built page.
+    /// </summary>
+    public void ApplyRequeue(DownloadOptions options)
+    {
+        UrlsText = options.Url;
+
+        var format = string.IsNullOrWhiteSpace(options.Format)
+            ? "mp4"
+            : options.Format.Trim().ToLowerInvariant();
+        SelectedFormat  = AvailableFormats.Contains(format) ? format : "mp4";
+        SelectedQuality = string.IsNullOrWhiteSpace(options.Quality)
+            ? "Best available"
+            : options.Quality;
+
+        SelectedVideoCodec   = string.IsNullOrWhiteSpace(options.VideoCodec)
+            ? "(Auto)" : options.VideoCodec;
+        SelectedAudioBitrate = string.IsNullOrWhiteSpace(options.AudioBitrate)
+            ? "192k" : options.AudioBitrate;
+
+        EnableSponsorBlock = options.RemoveSponsorBlock;
+        SelectedBrowser    = string.IsNullOrWhiteSpace(options.CookiesFromBrowser)
+            ? "(None)" : options.CookiesFromBrowser;
+
+        PlaylistStartText = options.PlaylistStart?.ToString() ?? string.Empty;
+        PlaylistEndText   = options.PlaylistEnd?.ToString()   ?? string.Empty;
+
+        EmbedThumbnail = options.EmbedThumbnail;
+        WriteThumbnail = options.WriteThumbnail;
+
+        // The form gates the three subtitle flags behind SubtitlesEnabled,
+        // while the snapshot stores the effective flags — re-enable the gate
+        // when any of them was on.
+        SubtitlesEnabled   = options.WriteSubtitles || options.EmbedSubtitles || options.WriteAutoSubtitles;
+        WriteSubtitles     = options.WriteSubtitles;
+        EmbedSubtitles     = options.EmbedSubtitles;
+        WriteAutoSubtitles = options.WriteAutoSubtitles;
+        SubtitleLanguage   = string.IsNullOrWhiteSpace(options.SubtitleLanguage)
+            ? "en" : options.SubtitleLanguage;
+
+        EmbedMetadata = options.EmbedMetadata;
+
+        // The form treats the default template as "null"; the snapshot stores
+        // null for it, so map back explicitly.
+        OutputTemplate = string.IsNullOrWhiteSpace(options.CustomOutputTemplate)
+            ? "%(title)s.%(ext)s"
+            : options.CustomOutputTemplate;
+
+        if (!string.IsNullOrWhiteSpace(options.OutputFolder))
+            OutputFolder = options.OutputFolder;
     }
 
     // ── Commands ──────────────────────────────────────────────────────────────
@@ -278,6 +339,12 @@ public partial class AdvancedViewModel : ObservableObject
                     Format      = format,
                     Quality     = quality,
                     CompletedAt = DateTime.Now,
+                    // Per-item options snapshot (issue #16): `options` is
+                    // local to this queue item, so the entry records exactly
+                    // the settings this download ran with even when the form
+                    // changes while the item is in flight.
+                    Mode        = DownloadHistoryItem.ModeAdvanced,
+                    Options     = options,
                 });
             });
         }

@@ -32,6 +32,7 @@ Built with **WinUI 3**, **.NET 10**, and **yt-dlp**. No installation required �
 - **Windows toast notifications** on download completion
 - **Auto-update check** for yt-dlp on launch
 - **Persistent settings and download history**
+- **History replay** — re-queue a past download from History with its original options
 - **Theme support** — Light, Dark, and System
 
 ---

@@ -233,6 +233,11 @@ public partial class DownloadViewModel : ObservableObject
                 Format      = SelectedFormat.ToUpper(),
                 Quality     = SelectedQuality,
                 CompletedAt = DateTime.Now,
+                // Snapshot the exact options this download ran with so the
+                // entry can be re-queued verbatim (issue #16). `options` is
+                // local to this call, so the snapshot is this item's.
+                Mode        = DownloadHistoryItem.ModeSimple,
+                Options     = options,
             });
         }
         catch (OperationCanceledException)
@@ -310,6 +315,35 @@ public partial class DownloadViewModel : ObservableObject
         });
     }
 
+    /// <summary>
+    /// Restores a re-queued download's original options into the Simple form
+    /// (issue #16). Called from the constructor when a re-queue request was
+    /// handed off just before this page was constructed, and from MainWindow
+    /// when the navigation frame reuses an already-built page.
+    /// </summary>
+    public void ApplyRequeue(DownloadOptions options)
+    {
+        Url             = options.Url;
+        SelectedQuality = string.IsNullOrWhiteSpace(options.Quality)
+            ? "Best available"
+            : options.Quality;
+
+        var format = string.IsNullOrWhiteSpace(options.Format)
+            ? "mp4"
+            : options.Format.Trim().ToLowerInvariant();
+
+        // The Simple form has exactly four radios; anything it cannot
+        // represent falls back to MP4 (routing sends such entries to
+        // Advanced in the first place).
+        IsMp3Selected = format == "mp3";
+        IsAviSelected = format == "avi";
+        IsWavSelected = format == "wav";
+        IsMp4Selected = !IsMp3Selected && !IsAviSelected && !IsWavSelected;
+
+        if (!string.IsNullOrWhiteSpace(options.OutputFolder))
+            OutputFolder = options.OutputFolder;
+    }
+
     public DownloadViewModel()
     {
         // Restore last used folder if the setting is enabled
@@ -320,6 +354,12 @@ public partial class DownloadViewModel : ObservableObject
         }
 
         YtDlpUpdateState.StateChanged += OnUpdateStateChanged;
+
+        // A re-queue from the History page may have been handed off just
+        // before this page was constructed (issue #16).
+        var requeue = RequeueHandoff.Consume(advancedForm: false);
+        if (requeue is not null)
+            ApplyRequeue(requeue.Options);
     }
 
     private void OnUpdateStateChanged()

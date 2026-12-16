@@ -66,12 +66,17 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 VerticalAlignment="Center" />
 
-                            <Button
-                                Grid.Column="2"
-                                Content="Open"
-                                Tag="{x:Bind OutputPath}"
-                                Click="OpenHistoryItem_Click"
-                                VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Content="Re-queue"
+                                    Click="RequeueHistoryItem_Click"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    Content="Open"
+                                    Tag="{x:Bind OutputPath}"
+                                    Click="OpenHistoryItem_Click"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
