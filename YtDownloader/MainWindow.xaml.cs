@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using YtDownloader.Models;
 using YtDownloader.Services;
 using YtDownloader.ViewModels;
 using YtDownloader.Views;
@@ -76,6 +77,58 @@ public sealed partial class MainWindow : Window
                     break;
                 case "advanced":
                     ContentFrame.Navigate(typeof(AdvancedPage));
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Handles a re-queue request from the History page (issue #16): hands the
+    /// entry's original options to the matching download form and navigates
+    /// there. The form's view model takes <see cref="RequeueHandoff.Pending"/>
+    /// in its constructor; the follow-up below covers the case where the
+    /// frame reuses an already-constructed page — no new view model, so
+    /// nothing would ever consume the request.
+    /// </summary>
+    public void RequeueFromHistory(DownloadHistoryItem item)
+    {
+        var options  = item.BuildRequeueOptions();
+        var advanced = item.IsAdvancedRequeue;
+
+        RequeueHandoff.Pending = new RequeueRequest(options, advanced);
+
+        var navItem = NavView.MenuItems
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(nvi => nvi.Tag?.ToString() == (advanced ? "advanced" : "download"));
+
+        if (navItem is { Visibility: Visibility.Visible })
+        {
+            // Selecting the nav item routes through the normal page navigation.
+            NavView.SelectedItem = navItem;
+        }
+        else
+        {
+            // The Advanced nav item is hidden while Advanced Mode is off, and
+            // a collapsed item may not raise a selection change — navigate
+            // directly so the original options are still restored.
+            ContentFrame.Navigate(advanced ? typeof(AdvancedPage) : typeof(DownloadPage));
+        }
+
+        // If the frame reused a cached page, its view model already exists and
+        // never saw the handoff; apply it here. When navigation constructed a
+        // fresh page, that page's view model already took the request and
+        // Pending is null, so this is a no-op.
+        if (RequeueHandoff.Pending is { } pending && pending.ToAdvancedForm == advanced)
+        {
+            switch (ContentFrame.Content)
+            {
+                case DownloadPage page when !advanced:
+                    RequeueHandoff.Pending = null;
+                    page.ViewModel.ApplyRequeue(pending.Options);
+                    break;
+                case AdvancedPage page when advanced:
+                    RequeueHandoff.Pending = null;
+                    page.ViewModel.ApplyRequeue(pending.Options);
                     break;
             }
         }

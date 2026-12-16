@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- History replay — every new history entry records a snapshot of the exact download options it ran with (format, quality, codec, bitrate, SponsorBlock, cookie source, playlist range, thumbnails, subtitles, output template, output folder), and the History page gains a **Re-queue** button that restores those options into the Simple or Advanced form so the download can be run again as-is. Entries persisted by older versions still load; they re-queue with best-effort defaults built from the stored title/URL/format/quality. (#16)
 - Parallel queue processing in Advanced Mode — the download queue now runs several downloads at once instead of strictly sequentially. Concurrency is configurable under Settings → Advanced Mode (1–8, default 2). Stop cancels every in-flight download; items that never started are marked cancelled. (#15)
 
 ## [1.2.0] - 2026-12-09
