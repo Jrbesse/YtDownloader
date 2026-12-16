@@ -165,4 +165,85 @@ public class DownloadOptionsTests
         opts.SubtitleLanguage.Should().Be("de");
         opts.CustomOutputTemplate.Should().Be("%(title)s.%(ext)s");
     }
+
+    // ── Clone (issue #16 — history re-queue snapshots) ────────────────────────
+
+    [Fact]
+    public void Clone_CopiesEveryField()
+    {
+        var original = new DownloadOptions
+        {
+            Url                  = "https://example.com/watch?v=1",
+            Format               = "webm",
+            Quality              = "480p",
+            OutputFolder         = @"/tmp/out",
+            IsPlaylist           = true,
+            EmbedMetadata        = true,
+            VideoCodec           = "VP9",
+            AudioBitrate         = "128k",
+            RemoveSponsorBlock   = true,
+            CookiesFromBrowser   = "brave",
+            PlaylistStart        = 3,
+            PlaylistEnd          = 7,
+            EmbedThumbnail       = true,
+            WriteThumbnail       = true,
+            WriteSubtitles       = true,
+            EmbedSubtitles       = true,
+            WriteAutoSubtitles   = true,
+            SubtitleLanguage     = "es",
+            CustomOutputTemplate = "%(title)s.%(ext)s",
+        };
+
+        var clone = original.Clone();
+
+        clone.Url.Should().Be(original.Url);
+        clone.Format.Should().Be(original.Format);
+        clone.Quality.Should().Be(original.Quality);
+        clone.OutputFolder.Should().Be(original.OutputFolder);
+        clone.IsPlaylist.Should().Be(original.IsPlaylist);
+        clone.EmbedMetadata.Should().Be(original.EmbedMetadata);
+        clone.VideoCodec.Should().Be(original.VideoCodec);
+        clone.AudioBitrate.Should().Be(original.AudioBitrate);
+        clone.RemoveSponsorBlock.Should().Be(original.RemoveSponsorBlock);
+        clone.CookiesFromBrowser.Should().Be(original.CookiesFromBrowser);
+        clone.PlaylistStart.Should().Be(original.PlaylistStart);
+        clone.PlaylistEnd.Should().Be(original.PlaylistEnd);
+        clone.EmbedThumbnail.Should().Be(original.EmbedThumbnail);
+        clone.WriteThumbnail.Should().Be(original.WriteThumbnail);
+        clone.WriteSubtitles.Should().Be(original.WriteSubtitles);
+        clone.EmbedSubtitles.Should().Be(original.EmbedSubtitles);
+        clone.WriteAutoSubtitles.Should().Be(original.WriteAutoSubtitles);
+        clone.SubtitleLanguage.Should().Be(original.SubtitleLanguage);
+        clone.CustomOutputTemplate.Should().Be(original.CustomOutputTemplate);
+    }
+
+    [Fact]
+    public void Clone_IsIndependent_MutationDoesNotAffectOriginal()
+    {
+        var original = new DownloadOptions { Format = "mp4", PlaylistStart = 1 };
+
+        var clone = original.Clone();
+        clone.Format        = "mp3";
+        clone.PlaylistStart = 42;
+        clone.Url           = "https://changed";
+
+        original.Format.Should().Be("mp4");
+        original.PlaylistStart.Should().Be(1);
+        original.Url.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Clone_PreservesNulls()
+    {
+        var original = new DownloadOptions { Format = "mp4" };   // nulls everywhere else
+
+        var clone = original.Clone();
+
+        clone.VideoCodec.Should().BeNull();
+        clone.AudioBitrate.Should().BeNull();
+        clone.CookiesFromBrowser.Should().BeNull();
+        clone.PlaylistStart.Should().BeNull();
+        clone.PlaylistEnd.Should().BeNull();
+        clone.CustomOutputTemplate.Should().BeNull();
+    }
 }

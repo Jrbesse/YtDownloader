@@ -43,4 +43,33 @@ public class DownloadOptions
     // ── Advanced: output template ─────────────────────────────────────────────
     /// <summary>Custom yt-dlp output template. null = use the default logic based on IsPlaylist.</summary>
     public string? CustomOutputTemplate { get; set; }
+
+    /// <summary>
+    /// Memberwise value copy — every member is a string, bool or nullable
+    /// value type, so this is a full independent clone. Used when a history
+    /// entry hands its options snapshot to a re-queue request (issue #16),
+    /// so mutating the returned object can never corrupt the stored snapshot.
+    /// </summary>
+    public DownloadOptions Clone() => new()
+    {
+        Url                  = Url,
+        Format               = Format,
+        Quality              = Quality,
+        OutputFolder         = OutputFolder,
+        IsPlaylist           = IsPlaylist,
+        EmbedMetadata        = EmbedMetadata,
+        VideoCodec           = VideoCodec,
+        AudioBitrate         = AudioBitrate,
+        RemoveSponsorBlock   = RemoveSponsorBlock,
+        CookiesFromBrowser   = CookiesFromBrowser,
+        PlaylistStart        = PlaylistStart,
+        PlaylistEnd          = PlaylistEnd,
+        EmbedThumbnail       = EmbedThumbnail,
+        WriteThumbnail       = WriteThumbnail,
+        WriteSubtitles       = WriteSubtitles,
+        EmbedSubtitles       = EmbedSubtitles,
+        WriteAutoSubtitles   = WriteAutoSubtitles,
+        SubtitleLanguage     = SubtitleLanguage,
+        CustomOutputTemplate = CustomOutputTemplate,
+    };
 }

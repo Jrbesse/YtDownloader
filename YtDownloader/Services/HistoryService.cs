@@ -104,6 +104,9 @@ public class HistoryService
                 item.OutputPath ??= string.Empty;
                 item.Format     ??= string.Empty;
                 item.Quality    ??= string.Empty;
+                item.Mode       ??= string.Empty;   // legacy entries have no Mode
+                // item.Options stays null when absent — that is the legacy
+                // shape, and BuildRequeueOptions() falls back to best effort.
 
                 Items.Add(item);
                 loaded++;

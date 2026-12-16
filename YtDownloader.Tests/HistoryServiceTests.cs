@@ -260,4 +260,144 @@ public class HistoryServiceTests : IDisposable
         var svc = CreateService();
         svc.LastLoadInfo.Should().Contain("Resolved path:");
     }
+
+    // ── Options snapshot persistence (issue #16) ──────────────────────────────
+
+    private static DownloadHistoryItem SnapshotItem(string title = "Snapshot")
+    {
+        var item = SampleItem(title);
+        item.Mode   = DownloadHistoryItem.ModeAdvanced;
+        item.Options = new DownloadOptions
+        {
+            Url                  = item.Url,
+            Format               = "mkv",
+            Quality              = "2160p (4K)",
+            OutputFolder         = @"D:\Videos",
+            IsPlaylist           = true,
+            EmbedMetadata        = true,
+            VideoCodec           = "AV1",
+            AudioBitrate         = "320k",
+            RemoveSponsorBlock   = true,
+            CookiesFromBrowser   = "edge",
+            PlaylistStart        = 1,
+            PlaylistEnd          = 5,
+            EmbedThumbnail       = true,
+            WriteThumbnail       = false,
+            WriteSubtitles       = true,
+            EmbedSubtitles       = false,
+            WriteAutoSubtitles   = true,
+            SubtitleLanguage     = "fr",
+            CustomOutputTemplate = "%(title)s.%(ext)s",
+        };
+        return item;
+    }
+
+    [Fact]
+    public void Add_WithOptionsSnapshot_RoundTripsThroughSaveAndLoad()
+    {
+        var svc1 = CreateService();
+        svc1.Add(SnapshotItem());
+
+        var svc2 = CreateService();
+        svc2.LastLoadError.Should().BeNull();
+        var loaded = svc2.Items[0];
+
+        loaded.Title.Should().Be("Snapshot");
+        loaded.Mode.Should().Be(DownloadHistoryItem.ModeAdvanced);
+        loaded.Options.Should().NotBeNull();
+
+        var o = loaded.Options!;
+        o.Url.Should().Be("https://www.youtube.com/watch?v=test");
+        o.Format.Should().Be("mkv");
+        o.Quality.Should().Be("2160p (4K)");
+        o.OutputFolder.Should().Be(@"D:\Videos");
+        o.IsPlaylist.Should().BeTrue();
+        o.EmbedMetadata.Should().BeTrue();
+        o.VideoCodec.Should().Be("AV1");
+        o.AudioBitrate.Should().Be("320k");
+        o.RemoveSponsorBlock.Should().BeTrue();
+        o.CookiesFromBrowser.Should().Be("edge");
+        o.PlaylistStart.Should().Be(1);
+        o.PlaylistEnd.Should().Be(5);
+        o.EmbedThumbnail.Should().BeTrue();
+        o.WriteThumbnail.Should().BeFalse();
+        o.WriteSubtitles.Should().BeTrue();
+        o.EmbedSubtitles.Should().BeFalse();
+        o.WriteAutoSubtitles.Should().BeTrue();
+        o.SubtitleLanguage.Should().Be("fr");
+        o.CustomOutputTemplate.Should().Be("%(title)s.%(ext)s");
+    }
+
+    [Fact]
+    public void Add_WithOptionsSnapshot_UnsetNullableFieldsStayNull()
+    {
+        var item = SampleItem("Sparse");
+        item.Options = new DownloadOptions { Format = "mp4" };   // everything else default
+
+        var svc1 = CreateService();
+        svc1.Add(item);
+
+        var loaded = CreateService().Items[0];
+        loaded.Options!.Format.Should().Be("mp4");
+        loaded.Options.PlaylistStart.Should().BeNull();
+        loaded.Options.PlaylistEnd.Should().BeNull();
+        loaded.Options.VideoCodec.Should().BeNull();
+        loaded.Options.AudioBitrate.Should().BeNull();
+        loaded.Options.CookiesFromBrowser.Should().BeNull();
+        loaded.Options.CustomOutputTemplate.Should().BeNull();
+    }
+
+    [Fact]
+    public void Load_LegacyEntryWithoutOptions_LoadsWithoutError_AndReQueuesBestEffort()
+    {
+        // The exact shape persisted by versions before the options snapshot:
+        // no Options, no Mode. Must load cleanly (backward compatibility).
+        File.WriteAllText(_tempPath,
+            """[{"Title":"Old","Url":"https://youtu.be/legacy","OutputPath":"C:\\Old","Format":"MP3","Quality":"Best available","CompletedAt":"2024-01-02T03:04:05"}]""");
+
+        var svc = CreateService();
+        svc.LastLoadError.Should().BeNull();
+        svc.Items.Should().HaveCount(1);
+
+        var item = svc.Items[0];
+        item.Title.Should().Be("Old");
+        item.Options.Should().BeNull();
+        item.Mode.Should().BeEmpty();
+
+        // Re-queue still works, with best-effort values from the stored fields.
+        item.IsAdvancedRequeue.Should().BeFalse();   // MP3 is Simple-form representable
+        var options = item.BuildRequeueOptions();
+        options.Url.Should().Be("https://youtu.be/legacy");
+        options.Format.Should().Be("mp3");
+        options.Quality.Should().Be("Best available");
+        options.OutputFolder.Should().Be(@"C:\Old");
+        options.EmbedMetadata.Should().BeTrue();      // audio → Simple Mode rule
+    }
+
+    [Fact]
+    public void Load_LegacyAndSnapshotEntriesInOneFile_BothLoad()
+    {
+        // The real mid-migration history.json: old entries ahead of new ones.
+        var withOptions = SampleItem("New");
+        withOptions.Mode    = DownloadHistoryItem.ModeSimple;
+        withOptions.Options = new DownloadOptions { Format = "mp4", Quality = "720p" };
+        var newJson = JsonSerializer.Serialize(withOptions);
+
+        File.WriteAllText(_tempPath,
+            "[{\"Title\":\"Old\",\"Url\":\"https://youtu.be/x\",\"OutputPath\":\"C:\\\\Old\",\"Format\":\"MKV\",\"Quality\":\"360p\"}," + newJson + "]");
+
+        var svc = CreateService();
+        svc.LastLoadError.Should().BeNull();
+        svc.Items.Should().HaveCount(2);
+
+        var legacy = svc.Items[0];
+        legacy.Title.Should().Be("Old");
+        legacy.Options.Should().BeNull();
+        legacy.IsAdvancedRequeue.Should().BeTrue();   // MKV → Advanced form
+
+        var modern = svc.Items[1];
+        modern.Title.Should().Be("New");
+        modern.Options!.Format.Should().Be("mp4");
+        modern.IsAdvancedRequeue.Should().BeFalse();
+    }
 }
